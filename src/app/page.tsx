@@ -1,90 +1,109 @@
-import Image from "next/image";
-import Link from "next/link";
-import { NavBar } from "@/components/navbar";
-import { checkDbConnection } from "@/lib/db/client";
+"use client";
 
-export default async function Home() {
-  const result = await checkDbConnection();
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { findWord, suggestWord } from "@/lib/forms/store";
+
+export default function HomePage() {
+  const [animal, setAnimal] = useState("");
+  const [object, setObject] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const animalMatch = useMemo(() => findWord("animal", animal), [animal]);
+  const objectMatch = useMemo(() => findWord("object", object), [object]);
+  const animalSuggestion = useMemo(() => suggestWord("animal", animal), [animal]);
+  const objectSuggestion = useMemo(() => suggestWord("object", object), [object]);
+
+  const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setLoading(true);
+    setMessage(null);
+
+    const result = await fetch(`/api/codes/resolve?animal=${encodeURIComponent(animal)}&object=${encodeURIComponent(object)}`);
+    const body = (await result.json()) as { status: string; message?: string; targetUrl?: string };
+
+    if (body.status === "match" && body.targetUrl) {
+      window.location.href = body.targetUrl;
+      return;
+    }
+
+    setMessage(body.message ?? "Please check your code and try again.");
+    setLoading(false);
+  };
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 md:max-w-lg md:px-0 lg:max-w-xl">
-        <NavBar />
-        <main className="flex flex-1 flex-col justify-center">
-          <h1 className="text-3xl font-semibold leading-none tracking-tighter md:text-4xl md:leading-none lg:text-5xl lg:leading-none">
-            Vercel with Neon Postgres
-          </h1>
-          <p className="mt-3.5 max-w-lg text-base leading-snug tracking-tight text-[#61646B] md:text-lg md:leading-snug lg:text-xl lg:leading-snug dark:text-[#94979E]">
-            A minimal template for building full-stack React applications using
-            Next.js, Vercel, and Neon.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-5 md:mt-9 lg:mt-10">
-            <Link
-              className="rounded-full bg-[#00E599] px-5 py-2.5 font-semibold tracking-tight text-[#0C0D0D] transition-colors duration-200 hover:bg-[#00E5BF] lg:px-7 lg:py-3"
-              href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fneondatabase-labs%2Fvercel-marketplace-neon%2Ftree%2Fmain&project-name=my-vercel-neon-app&repository-name=my-vercel-neon-app&products=[{%22type%22:%22integration%22,%22integrationSlug%22:%22neon%22,%22productSlug%22:%22neon%22,%22protocol%22:%22storage%22}]"
-              target="_blank"
-            >
-              Deploy to Vercel
-            </Link>
-            <Link
-              className="group flex items-center gap-2 leading-none tracking-tight"
-              href="https://github.com/neondatabase-labs/vercel-marketplace-neon"
-              target="_blank"
-            >
-              View on GitHub
-              <Image
-                className="transition-transform duration-200 group-hover:translate-x-1 dark:invert"
-                src="/arrow.svg"
-                alt="arrow"
-                width={16}
-                height={10}
-                priority
-              />
-            </Link>
+    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-center gap-6 px-4 py-8">
+      <header className="space-y-2 text-center">
+        <h1 className="text-3xl font-bold tracking-tight">Enter your class code</h1>
+        <p className="text-muted-foreground">Type the two words your teacher showed you.</p>
+      </header>
+
+      <form className="space-y-5 rounded-xl border p-5 shadow-sm" onSubmit={onSubmit}>
+        <div className="grid gap-2">
+          <Label htmlFor="animal">Animal</Label>
+          <Input
+            id="animal"
+            name="animal"
+            placeholder="otter"
+            value={animal}
+            onChange={(event) => setAnimal(event.target.value)}
+            autoComplete="off"
+          />
+          {!animalMatch && animalSuggestion ? (
+            <p className="text-sm text-muted-foreground">Did you mean “{animalSuggestion.word}”?</p>
+          ) : null}
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="object">Object</Label>
+          <Input
+            id="object"
+            name="object"
+            placeholder="lantern"
+            value={object}
+            onChange={(event) => setObject(event.target.value)}
+            autoComplete="off"
+          />
+          {!objectMatch && objectSuggestion ? (
+            <p className="text-sm text-muted-foreground">Did you mean “{objectSuggestion.word}”?</p>
+          ) : null}
+        </div>
+
+        <section className="space-y-2">
+          <h2 className="font-medium">Your code pictures</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <PreviewCard title="Animal" emoji={animalMatch?.emoji} fallback="?" />
+            <PreviewCard title="Object" emoji={objectMatch?.emoji} fallback="?" />
           </div>
-        </main>
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E5E7] py-5 sm:gap-2 sm:gap-6 md:pb-12 md:pt-10 dark:border-[#303236]">
-          <ul className="flex items-center gap-4 sm:gap-6">
-            {[
-              {
-                text: "Docs",
-                href: "https://neon.tech/docs/",
-                icon: "/docs.svg",
-              },
-              {
-                text: "Discord",
-                href: "https://discord.com/invite/92vNTzKDGp",
-                icon: "/discord.svg",
-              },
-            ].map((link) => (
-              <Link
-                className="flex items-center gap-2 opacity-70 transition-opacity duration-200 hover:opacity-100"
-                key={link.text}
-                href={link.href}
-                target="_blank"
-              >
-                <Image
-                  className="dark:invert"
-                  src={link.icon}
-                  alt={link.text}
-                  width={16}
-                  height={16}
-                  priority
-                />
-                <span className="text-sm tracking-tight">{link.text}</span>
-              </Link>
-            ))}
-          </ul>
-          <span
-            className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
-              result === "Database connected"
-                ? "border-[#00E599]/20 bg-[#00E599]/10 text-[#1a8c66] dark:bg-[#00E599]/10 dark:text-[#00E599]"
-                : "border-red-500/20 bg-red-500/10 text-red-500 dark:text-red-500"
-            }`}
-          >
-            {result}
-          </span>
-        </footer>
-      </div>
+        </section>
+
+        {message ? <p className="rounded-md bg-red-500/10 p-3 text-sm text-red-600">{message}</p> : null}
+
+        <Button className="w-full py-6 text-base" type="submit" disabled={loading}>
+          {loading ? "Checking..." : "Open form"}
+        </Button>
+
+        <p className="text-center text-sm text-muted-foreground">Check the spelling and pictures from your teacher.</p>
+      </form>
+
+      <p className="text-center text-sm text-muted-foreground">
+        Teacher? <Link href="/create" className="underline">Create a class code</Link>
+      </p>
+    </main>
+  );
+}
+
+function PreviewCard({ title, emoji, fallback }: { title: string; emoji?: string; fallback: string }) {
+  return (
+    <div className="rounded-lg border bg-muted/30 p-4 text-center">
+      <p className="text-sm text-muted-foreground">{title}</p>
+      <p className="mt-2 text-5xl" aria-label={title}>
+        {emoji ?? fallback}
+      </p>
     </div>
   );
 }
