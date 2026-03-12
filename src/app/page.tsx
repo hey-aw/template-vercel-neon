@@ -1,90 +1,113 @@
-import Image from "next/image";
-import Link from "next/link";
-import { NavBar } from "@/components/navbar";
-import { checkDbConnection } from "@/lib/db/client";
+"use client";
 
-export default async function Home() {
-  const result = await checkDbConnection();
+import { useMemo, useState } from "react";
+import Image from "next/image";
+import { getPreview, getRoute, normalizeWord } from "@/lib/forms";
+
+export default function HomePage() {
+  const [animal, setAnimal] = useState("");
+  const [object, setObject] = useState("");
+  const [error, setError] = useState("");
+
+  const animalPreview = useMemo(() => getPreview("animal", animal), [animal]);
+  const objectPreview = useMemo(() => getPreview("object", object), [object]);
+
+  const animalValid = !!animalPreview;
+  const objectValid = !!objectPreview;
+  const canSubmit = animalValid && objectValid;
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+
+    const target = getRoute(animal, object);
+    if (!target) {
+      setError("That class code wasn’t found. Check the words and pictures.");
+      return;
+    }
+
+    window.location.href = target;
+  }
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 md:max-w-lg md:px-0 lg:max-w-xl">
-        <NavBar />
-        <main className="flex flex-1 flex-col justify-center">
-          <h1 className="text-3xl font-semibold leading-none tracking-tighter md:text-4xl md:leading-none lg:text-5xl lg:leading-none">
-            Vercel with Neon Postgres
-          </h1>
-          <p className="mt-3.5 max-w-lg text-base leading-snug tracking-tight text-[#61646B] md:text-lg md:leading-snug lg:text-xl lg:leading-snug dark:text-[#94979E]">
-            A minimal template for building full-stack React applications using
-            Next.js, Vercel, and Neon.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-5 md:mt-9 lg:mt-10">
-            <Link
-              className="rounded-full bg-[#00E599] px-5 py-2.5 font-semibold tracking-tight text-[#0C0D0D] transition-colors duration-200 hover:bg-[#00E5BF] lg:px-7 lg:py-3"
-              href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fneondatabase-labs%2Fvercel-marketplace-neon%2Ftree%2Fmain&project-name=my-vercel-neon-app&repository-name=my-vercel-neon-app&products=[{%22type%22:%22integration%22,%22integrationSlug%22:%22neon%22,%22productSlug%22:%22neon%22,%22protocol%22:%22storage%22}]"
-              target="_blank"
-            >
-              Deploy to Vercel
-            </Link>
-            <Link
-              className="group flex items-center gap-2 leading-none tracking-tight"
-              href="https://github.com/neondatabase-labs/vercel-marketplace-neon"
-              target="_blank"
-            >
-              View on GitHub
-              <Image
-                className="transition-transform duration-200 group-hover:translate-x-1 dark:invert"
-                src="/arrow.svg"
-                alt="arrow"
-                width={16}
-                height={10}
-                priority
-              />
-            </Link>
+    <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col items-center px-6 py-10">
+      <h1 className="text-center text-3xl font-bold">Enter your class code</h1>
+      <p className="mt-3 text-center text-lg text-gray-600 dark:text-gray-300">
+        Type the two words your teacher showed you.
+      </p>
+
+      <form onSubmit={handleSubmit} className="mt-8 w-full space-y-6">
+        <div>
+          <label htmlFor="animal" className="mb-2 block text-lg font-semibold">
+            Animal
+          </label>
+          <input
+            id="animal"
+            value={animal}
+            onChange={(e) => setAnimal(normalizeWord(e.target.value))}
+            className="w-full rounded-xl border px-4 py-4 text-2xl"
+            placeholder="otter"
+            autoCapitalize="none"
+            autoCorrect="off"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="object" className="mb-2 block text-lg font-semibold">
+            Object
+          </label>
+          <input
+            id="object"
+            value={object}
+            onChange={(e) => setObject(normalizeWord(e.target.value))}
+            className="w-full rounded-xl border px-4 py-4 text-2xl"
+            placeholder="lantern"
+            autoCapitalize="none"
+            autoCorrect="off"
+          />
+        </div>
+
+        <section className="rounded-2xl border p-4">
+          <h2 className="text-lg font-semibold">Your code pictures</h2>
+          <div className="mt-4 grid grid-cols-2 gap-4">
+            <PreviewCard title="Animal" src={animalPreview} alt={animal || "animal preview"} />
+            <PreviewCard title="Object" src={objectPreview} alt={object || "object preview"} />
           </div>
-        </main>
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E5E7] py-5 sm:gap-2 sm:gap-6 md:pb-12 md:pt-10 dark:border-[#303236]">
-          <ul className="flex items-center gap-4 sm:gap-6">
-            {[
-              {
-                text: "Docs",
-                href: "https://neon.tech/docs/",
-                icon: "/docs.svg",
-              },
-              {
-                text: "Discord",
-                href: "https://discord.com/invite/92vNTzKDGp",
-                icon: "/discord.svg",
-              },
-            ].map((link) => (
-              <Link
-                className="flex items-center gap-2 opacity-70 transition-opacity duration-200 hover:opacity-100"
-                key={link.text}
-                href={link.href}
-                target="_blank"
-              >
-                <Image
-                  className="dark:invert"
-                  src={link.icon}
-                  alt={link.text}
-                  width={16}
-                  height={16}
-                  priority
-                />
-                <span className="text-sm tracking-tight">{link.text}</span>
-              </Link>
-            ))}
-          </ul>
-          <span
-            className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
-              result === "Database connected"
-                ? "border-[#00E599]/20 bg-[#00E599]/10 text-[#1a8c66] dark:bg-[#00E599]/10 dark:text-[#00E599]"
-                : "border-red-500/20 bg-red-500/10 text-red-500 dark:text-red-500"
-            }`}
-          >
-            {result}
-          </span>
-        </footer>
-      </div>
+        </section>
+
+        {error ? <p className="text-base text-red-600">{error}</p> : null}
+
+        <button
+          type="submit"
+          disabled={!canSubmit}
+          className="w-full rounded-xl bg-black px-4 py-4 text-xl font-semibold text-white disabled:opacity-40"
+        >
+          Open form
+        </button>
+      </form>
+    </main>
+  );
+}
+
+function PreviewCard({
+  title,
+  src,
+  alt,
+}: {
+  title: string;
+  src: string | null;
+  alt: string;
+}) {
+  return (
+    <div className="flex min-h-[180px] flex-col items-center justify-center rounded-xl bg-gray-50 p-4 dark:bg-gray-900">
+      <div className="mb-2 text-base font-medium">{title}</div>
+      {src ? (
+        <Image src={src} alt={alt} width={96} height={96} />
+      ) : (
+        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gray-200 text-sm text-gray-500 dark:bg-gray-700 dark:text-gray-300">
+          waiting
+        </div>
+      )}
     </div>
   );
 }
